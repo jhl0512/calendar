@@ -118,7 +118,9 @@ html[data-theme="dark"]{
   --shadow-sheet:0 -2px 20px rgba(0,0,0,0.45);
 }
 *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
-html{background:#E5E8EB; transition:background 0.2s ease; height:100%;}
+/* overscroll-behavior:none — 맨 위에서 더 위로 스크롤할 때 문서가 고무줄처럼 밀리면
+   position:fixed인 빈 시간 찾기 헤더가 함께 딸려 올라간다 (캘린더 헤더는 흐름 안에 있어 안 밀림). */
+html{background:#E5E8EB; transition:background 0.2s ease; height:100%; overscroll-behavior:none;}
 html[data-theme="dark"]{background:#000000;}
 body{
   font-family:"Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
@@ -127,6 +129,7 @@ body{
   font-size:var(--fs-t6);
   display:flex; justify-content:center;
   min-height:100vh;
+  overscroll-behavior:none;
   transition:background 0.2s ease, color 0.2s ease;
 }
 button{font-family:inherit; border:none; background:none; cursor:pointer; -webkit-tap-highlight-color:transparent;}
@@ -171,7 +174,8 @@ button{font-family:inherit; border:none; background:none; cursor:pointer; -webki
 .header-icon-btn:active{background:var(--bg-soft);}
 
 /* ===== SETTINGS MENU (theme switcher) ===== */
-.settings-wrap{position:relative; flex-shrink:0; display:flex; align-items:center; gap:4px; margin-right:-7px;}
+/* margin-right 음수값을 없앤다 — 햄버거가 헤더 우측 패딩(18px)에 정확히 맞도록 */
+.settings-wrap{position:relative; flex-shrink:0; display:flex; align-items:center; gap:4px;}
 .settings-menu{
   position:absolute; top:calc(100% + 8px); right:0; width:228px;
   background:var(--bg); border-radius:var(--radius-md);
@@ -487,10 +491,14 @@ html[data-theme="dark"] .settings-menu{box-shadow:0 4px 18px rgba(0,0,0,0.5), 0 
      pushes the sidebar/calendar-bar/ft-panel down with a blank gap. */
   #homeView{ flex:0 0 auto; }
   .header{
-    flex-shrink:0; padding:22px 28px 18px;
+    /* 좌우 = 사이드바/아래 요소들과 동일한 18px, 위아래도 같은 값으로 통일 */
+    flex-shrink:0; padding:18px;
     border-bottom:1px solid var(--line); background:var(--bg);
     border-radius:var(--radius-lg) var(--radius-lg) 0 0;
   }
+  /* .header-row의 margin-bottom(10px)은 모바일 날짜 스트립용이다.
+     데스크탑에선 스트립이 숨겨져 있어 아래 여백만 18+10=28px로 커진다 → 제거해 위아래를 18px로 맞춘다 */
+  .header-row{ margin-bottom:0; }
   .header-title{font-size:var(--fs-t3); line-height:var(--lh-t3);}
   .header-title-group{flex-direction:column; align-items:flex-start; gap:2px;}
   .desktop-only-flex{display:flex; align-items:center;}
@@ -657,7 +665,8 @@ html[data-theme="dark"] .view-type-dropdown{box-shadow:0 4px 18px rgba(0,0,0,0.4
 /* 라운드는 타임슬롯(.wv-free-block 4px)과 동일하게 — 캔버스 라운드가 더 크면
    overflow에 의해 모서리 슬롯이 잘린다. overflow:hidden도 제거: 선택된 슬롯의
    조절 핸들(블록 밖 ±7px)과 알약이 그리드 경계(9:00/18:00)에서 잘리지 않게. */
-.wv-canvas{position:relative; border-radius:4px; box-shadow:inset 0 0 0 1px var(--line); background:var(--bg); height:100%;}
+/* 00:00~24:00 전체를 스크롤로 보므로 위/아래는 라운드 없이 쭉 이어진다 (좌우만 유지) */
+.wv-canvas{position:relative; border-radius:0; box-shadow:inset 0 0 0 1px var(--line); background:var(--bg); height:100%;}
 .wv-gridline{position:absolute; left:0; right:0; height:0; border-top:1px solid var(--line); z-index:1;}
 .wv-day-cols{position:absolute; inset:0; display:grid; pointer-events:none;}
 .wv-day-col{position:relative; border-left:1px solid var(--line);}
@@ -675,8 +684,11 @@ html[data-theme="dark"] .view-type-dropdown{box-shadow:0 4px 18px rgba(0,0,0,0.4
   width:100%; background:var(--bg);
   border-radius:24px 24px 0 0; max-height:80vh;
   display:flex; flex-direction:column; box-shadow:var(--shadow-sheet);
+  overflow:hidden;   /* 푸터가 하단 라운드를 덮지 않도록 클립 */
 }
 @media(min-width:900px){
+  /* 새 일정 모달(.ev-overlay)과 동일하게 데스크탑에선 화면 가운데 정렬 */
+  .modal-overlay{align-items:center;}
   .people-modal{max-width:560px; border-radius:var(--radius-xl); max-height:70vh;}
 }
 .people-search-top{padding:0 20px 8px; flex-shrink:0;}
@@ -767,8 +779,10 @@ html[data-theme="dark"] .view-type-dropdown{box-shadow:0 4px 18px rgba(0,0,0,0.4
   border-right:1px solid var(--line);
   transition:width 0.3s cubic-bezier(0.22,0.61,0.36,1);
 }
-/* 헤더가 fixed라 자리를 차지하지 않으므로, 스크롤 영역 상단에 그만큼 여백을 준다 */
-.sidebar-scroll-area.ft-head-offset{ padding-top:71px; } /* 53(헤더) + 18(간격) */
+/* 헤더가 fixed라 자리를 차지하지 않으므로, 스크롤 영역 상단에 그만큼 여백을 준다.
+   간격은 홈 헤더(.sidebar-head-bar의 margin-bottom:-14px)와 동일한 14px로 맞춘다 —
+   18px로 두면 홈보다 콘텐츠가 4px 더 내려가 두 헤더의 높낮이가 어긋나 보인다. */
+.sidebar-scroll-area.ft-head-offset{ padding-top:67px; } /* 53(헤더) + 14(간격) */
 @media (max-width:899px){
   .sidebar-scroll-area.ft-head-offset{ padding-top:20px; }
   .ft-time-panel.ft-head-offset .ft-panel-headpad{ display:none; }
@@ -843,6 +857,9 @@ html[data-theme="dark"] .view-type-dropdown{box-shadow:0 4px 18px rgba(0,0,0,0.4
   border-radius:24px 24px 0 0;
   height:93vh; display:flex; flex-direction:column;
   box-shadow:var(--shadow-sheet);
+  /* 하단 CTA(푸터)가 불투명 배경 + radius:0 이라 모달의 둥근 모서리를 덮어 그린다.
+     모달에서 잘라내(clip) 푸터가 있어도 하단 라운드가 그대로 보이게 한다. */
+  overflow:hidden;
 }
 @media(min-width:900px){
   .ev-overlay{align-items:center;}
@@ -1374,6 +1391,28 @@ html[data-theme="dark"] .ev-autocomplete-list{box-shadow:0 4px 18px rgba(0,0,0,0
   margin-left:6px; flex-shrink:0; vertical-align:middle;
 }
 .ft-slot-like svg{width:9px; height:9px;}
+/* 라이크 뱃지 툴팁 — 리스트(.ft-time-list)와 바텀시트가 overflow:auto/hidden이라
+   버블이 안쪽에 있으면 위쪽이 잘린다. 그래서 body 직속 fixed 버블 하나를 띄운다.
+   (날짜/시간 피커가 모달을 탈출하는 것과 같은 방식) */
+.ft-slot-like.has-tip{ cursor:default; pointer-events:auto; }
+#likeTip{
+  display:none; position:fixed; z-index:600;
+  background:var(--ink); color:var(--bg);
+  font-size:11px; font-weight:500; line-height:1.5;
+  padding:9px 11px; border-radius:10px; width:200px;
+  box-shadow:0 6px 20px rgba(0,0,0,0.25); text-align:center;
+  pointer-events:none;
+}
+#likeTip.show{ display:block; }
+#likeTip::after{
+  content:''; position:absolute; top:100%; left:50%; margin-left:-5px;
+  border:5px solid transparent; border-top-color:var(--ink);
+}
+/* 위 공간이 좁아 아래로 뒤집힌 경우 — 화살표도 위를 향한다 */
+#likeTip.below::after{
+  top:auto; bottom:100%;
+  border-top-color:transparent; border-bottom-color:var(--ink);
+}
 /* 예상 업무시간: 노란 아웃라인 + dotted pattern */
 .hv-focus-block, .wv-focus-block{
   position:absolute; box-sizing:border-box; pointer-events:auto; z-index:3; cursor:pointer;
@@ -1674,7 +1713,12 @@ html[data-theme="dark"] .ev-autocomplete-list{box-shadow:0 4px 18px rgba(0,0,0,0
   padding:14px; border-radius:var(--radius-sm); background:var(--bg-soft);
   font-size:var(--fs-t7); color:var(--ink-faint); font-weight:500; text-align:center;
 }
-.ft-bs-actions{ display:flex; gap:8px; padding:0 20px 20px; }
+/* 바텀시트 CTA — 다른 모달 푸터(.ev-modal-footer)와 동일하게 위 여백 + 구분선 */
+.ft-bs-actions{
+  display:flex; gap:8px;
+  padding:14px 20px 20px;
+  border-top:1px solid var(--line);
+}
 .ft-bs-btn{
   flex:1; display:flex; align-items:center; justify-content:center; gap:7px;
   padding:13px 0; border-radius:var(--radius-md); font-size:var(--fs-t6);
@@ -1949,7 +1993,7 @@ html[data-theme="dark"] .ev-autocomplete-list{box-shadow:0 4px 18px rgba(0,0,0,0
       </div>
       <!-- FT MODE: title + X — same position as buttons, shown instead in ft-mode -->
       <div id="ftSidebarTitle" class="ft-only sidebar-head-bar" style="display:none;">
-        <div style="font-size:var(--fs-t5-s10); font-weight:800; color:var(--ink); letter-spacing:-0.02em;">빈 시간 찾기</div>
+        <div class="home-cal-bar-label">빈 시간 찾기</div>
         <button onclick="showView('home')" style="display:flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:50%; color:var(--ink-faint);">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
         </button>
@@ -2250,7 +2294,7 @@ html[data-theme="dark"] .ev-autocomplete-list{box-shadow:0 4px 18px rgba(0,0,0,0
 
 <!-- ===== 퍼스널 세팅 모달 ===== -->
 <div class="modal-overlay" id="personalSettingsModal" onclick="if(event.target===this) closePersonalSettings()">
-  <div class="people-modal" onclick="event.stopPropagation()" style="max-height:88vh;">
+  <div class="people-modal" onclick="psModalClick(event)" style="max-height:88vh;">
     <div class="ev-modal-handle"></div>
     <div class="ev-modal-head">
       <div class="ev-modal-title">개인 설정</div>
@@ -2263,7 +2307,11 @@ html[data-theme="dark"] .ev-autocomplete-list{box-shadow:0 4px 18px rgba(0,0,0,0
       <!-- 여유시간: 미팅 사이 버퍼타임 -->
       <div class="ev-field">
         <div class="ev-label">미팅 사이 버퍼타임</div>
-        <select class="ev-input" id="psBufferBetweenMin" style="font-weight:600;" onchange="onPsSettingChanged()">
+        <button type="button" class="mp-field" id="psBufferBetweenField" onclick="mpOpen(event,'psBuf')">
+          <span class="mp-value">5분</span>
+          <svg class="mp-caret" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <select class="ev-select" id="psBufferBetweenMin" style="display:none;" onchange="onPsSettingChanged()">
           <option value="0">사용 안 함</option>
           <option value="5" selected>5분</option>
           <option value="10">10분</option>
@@ -2276,7 +2324,11 @@ html[data-theme="dark"] .ev-autocomplete-list{box-shadow:0 4px 18px rgba(0,0,0,0
       <!-- 여유시간: 점심시간 이후 버퍼타임 -->
       <div class="ev-field">
         <div class="ev-label">점심시간 이후 버퍼타임</div>
-        <select class="ev-input" id="psBufferLunchMin" style="font-weight:600;" onchange="onPsSettingChanged()">
+        <button type="button" class="mp-field" id="psBufferLunchField" onclick="mpOpen(event,'psLunch')">
+          <span class="mp-value">1시간</span>
+          <svg class="mp-caret" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <select class="ev-select" id="psBufferLunchMin" style="display:none;" onchange="onPsSettingChanged()">
           <option value="0">사용 안 함</option>
           <option value="30">30분</option>
           <option value="60" selected>1시간</option>
@@ -2287,7 +2339,11 @@ html[data-theme="dark"] .ev-autocomplete-list{box-shadow:0 4px 18px rgba(0,0,0,0
       <!-- 당일 미팅수 리밋 -->
       <div class="ev-field">
         <div class="ev-label">당일 미팅수 리밋</div>
-        <select class="ev-input" id="psMeetingLimitSel" style="font-weight:600;" onchange="onPsMeetingLimitChanged()">
+        <button type="button" class="mp-field" id="psMeetingLimitField" onclick="mpOpen(event,'psLimit')">
+          <span class="mp-value">3개</span>
+          <svg class="mp-caret" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <select class="ev-select" id="psMeetingLimitSel" style="display:none;" onchange="onPsMeetingLimitChanged()">
           <option value="0">없음</option>
           <option value="1">1개</option>
           <option value="2">2개</option>
@@ -2308,23 +2364,6 @@ html[data-theme="dark"] .ev-autocomplete-list{box-shadow:0 4px 18px rgba(0,0,0,0
         </div>
       </div>
 
-      <!-- 미팅 전후 버퍼 (이동시간 등) -->
-      <div class="ev-field">
-        <div class="ev-label-row">
-          <span class="ev-label">미팅 전후 버퍼</span>
-          <span class="ft-info-icon">?
-            <span class="ft-tooltip">미팅 시작 전/종료 후로 여유를 두는 시간이에요. 이동시간 등을 고려할 때 유용해요.</span>
-          </span>
-        </div>
-        <select class="ev-input" id="psMeetingPadMin" style="margin-top:8px; font-weight:600;" onchange="onPsSettingChanged()">
-          <option value="0">사용 안 함</option>
-          <option value="5">5분</option>
-          <option value="10" selected>10분</option>
-          <option value="15">15분</option>
-          <option value="20">20분</option>
-        </select>
-      </div>
-
       <!-- 다른 캘린더 일정 가져오기 -->
       <div class="ev-field">
         <div class="ev-label-row">
@@ -2333,7 +2372,11 @@ html[data-theme="dark"] .ev-autocomplete-list{box-shadow:0 4px 18px rgba(0,0,0,0
             <span class="ft-tooltip">이 캘린더의 일정을 다른 캘린더로 보내는 게 아니라, 연결된 다른 캘린더(Google/Outlook 등)의 일정을 이 앱으로 자동으로 가져와요.</span>
           </span>
         </div>
-        <select class="ev-input" id="psAutoSyncSel" style="margin-top:8px; font-weight:600;" onchange="onPsAutoSyncChanged()">
+        <button type="button" class="mp-field" id="psAutoSyncField" onclick="mpOpen(event,'psSync')">
+          <span class="mp-value">자동으로 가져오기</span>
+          <svg class="mp-caret" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <select class="ev-select" id="psAutoSyncSel" style="display:none;" onchange="onPsAutoSyncChanged()">
           <option value="0">사용 안 함</option>
           <option value="1" selected>자동으로 가져오기</option>
         </select>
@@ -2646,7 +2689,18 @@ const PEOPLE = [
 
 // ===== DATE MODEL (real 2026 calendar) =====
 // 실제 오늘 (자정 기준). 화면의 '오늘' 표시와 빈 시간 찾기 기본 기간이 모두 이 값을 따른다.
-const GRID_END_MIN = 18*60; // 캘린더 그리드의 끝 시각(18:00). 블록이 이 아래로 안 넘어가게 자를 때 쓴다.
+// ===== 캘린더 그리드 경계 =====
+// 하루 전체(00:00~24:00)를 보여준다.
+// 시간당 간격(HOUR_PX)은 기존과 동일한 144px을 그대로 유지한다 —
+// 칸 높이가 줄면 일정이 뭉개지므로, 대신 캔버스가 길어지고 세로 스크롤된다.
+// 24 × 144 = 3456px
+const GRID_START_H = 0;
+const GRID_END_H   = 24;
+const GRID_HOURS   = GRID_END_H - GRID_START_H;   // 24
+const HOUR_PX_V    = 144;                         // 시간당 간격 (기존과 동일)
+const CANVAS_H     = GRID_HOURS * HOUR_PX_V;      // 3456
+const GRID_START_MIN = GRID_START_H*60;           // 0
+const GRID_END_MIN = GRID_END_H*60; // 캘린더 그리드의 끝 시각(24:00). 블록이 이 아래로 안 넘어가게 자를 때 쓴다.
 const TODAY_REAL = (()=>{ const n=new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); })();
 const WEEK_START = TODAY_REAL;
 const WEEK_DATES = [0,1,2,3,4].map(off => {
@@ -5995,6 +6049,44 @@ function splitSegments(segs, durationMin){
 // 라이크(추천) 슬롯 판정:
 // computeFreeSegments가 이미 "참여자 전원(선택참여자 포함)이 비어있는" 구간만 돌려주므로,
 // 여기에 더해 "누구의 예상 업무시간과도 겹치지 않는" 구간이면 추천 슬롯이다.
+// 리스트/바텀시트에서 쓰는 라이크 뱃지 — hover 시 의미를 알려주는 툴팁 포함.
+// (캘린더 블록의 .like-badge는 pointer-events:none이라 툴팁이 필요 없다)
+function likeBadgeListHtml(){
+  return '<span class="ft-slot-like has-tip" onmouseenter="likeTipShow(this)" onmouseleave="likeTipHide()">'
+    + '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 21h4V9H2v12zm19.83-7.12c.11-.25.17-.52.17-.8V11c0-1.1-.9-2-2-2h-5.5l.92-4.65c.05-.22.02-.46-.08-.66a4.8 4.8 0 0 0-.66-.93L14 2 7.59 8.41C7.21 8.79 7 9.3 7 9.83v9.34C7 20.18 7.82 21 8.83 21h8.11c.7 0 1.36-.37 1.72-.97l3.17-6.15z"/></svg>'
+    + '</span>';
+}
+// 라이크 뱃지 위에 fixed 툴팁을 띄운다 (컨테이너 밖으로 넘쳐도 안 잘림)
+function likeTipShow(el){
+  const tip=document.getElementById('likeTip');
+  if(!tip) return;
+  tip.classList.add('show');
+  const r=el.getBoundingClientRect();
+  const w=tip.offsetWidth, h=tip.offsetHeight;
+  let left=r.left + r.width/2 - w/2;
+  let top=r.top - 8 - h;                 // 기본: 뱃지 위
+
+  // 위로 띄우면 가려지는 경우 아래로 뒤집는다.
+  // (1) 뷰포트 위쪽이 좁을 때
+  // (2) 바텀시트 안의 뱃지 — 위로 띄우면 'n개 담김' 타이틀을 덮는다
+  const sheet=document.getElementById('ftBsSheet');
+  const inSheet = sheet && sheet.contains(el);
+  let flip = top < 8;
+  if(inSheet){
+    const sr=sheet.getBoundingClientRect();
+    // 시트 상단(타이틀 영역)을 침범하면 아래로
+    if(top < sr.top + 44) flip = true;
+  }
+  if(flip){ top = r.bottom + 8; tip.classList.add('below'); }
+  else tip.classList.remove('below');
+  left=Math.max(8, Math.min(left, window.innerWidth - w - 8));
+  tip.style.left=Math.round(left)+'px';
+  tip.style.top=Math.round(top)+'px';
+}
+function likeTipHide(){
+  const tip=document.getElementById('likeTip');
+  if(tip) tip.classList.remove('show');
+}
 function likeBadgeHtml(){
   return '<span class="like-badge"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 21h4V9H2v12zm19.83-7.12c.11-.25.17-.52.17-.8V11c0-1.1-.9-2-2-2h-5.5l.92-4.65c.05-.22.02-.46-.08-.66a4.8 4.8 0 0 0-.66-.93L14 2 7.59 8.41C7.21 8.79 7 9.3 7 9.83v9.34C7 20.18 7.82 21 8.83 21h8.11c.7 0 1.36-.37 1.72-.97l3.17-6.15z"/></svg></span>';
 }
@@ -6153,6 +6245,19 @@ function homeToday(){
 }
 
 // ===== MAIN CALENDAR RENDER =====
+// 사용자가 캘린더를 직접 스크롤했는지 기억 (렌더마다 09시로 되돌리지 않기 위해)
+(function(){
+  document.addEventListener('DOMContentLoaded', ()=>{
+    const c=document.getElementById('homeCalContent');
+    if(c){
+      c.addEventListener('scroll', ()=>{ c.dataset.userScrolled='1'; }, {passive:true});
+      // 가로 뷰는 안쪽 .hv-outer가 스크롤된다 (렌더마다 새로 생기므로 위임)
+      c.addEventListener('scroll', (e)=>{
+        if(e.target && e.target.classList && e.target.classList.contains('hv-outer')) c.dataset.userScrolled='1';
+      }, {capture:true, passive:true});
+    }
+  });
+})();
 function renderCalendar(){
   updateCalLabels();
   const container=document.getElementById('homeCalContent');
@@ -6161,11 +6266,26 @@ function renderCalendar(){
   if(calMode==='month') renderMonthView(container);
   else if(calMode==='week') renderWeekView(container);
   else renderDayView(container);
-  // 세로 타임테이블(주간/일간 세로)일 때만 컨테이너가 콘텐츠 높이에 맞춰 멈춘다.
-  // flex:1로 두면 창이 커서 스크롤이 필요 없을 때 18:00 아래로 빈 컨테이너가 드러난다.
-  // 월간과 가로(Gantt)는 남는 공간을 채워야 하므로 그대로 flex:1.
+  // cal-fit-content는 그리드가 09:00~18:00이던 시절, 창이 크면 18:00 아래로 빈 컨테이너가
+  // 드러나던 문제를 막던 장치다. 이제 그리드가 00:00~24:00(3456px)이라 항상 창보다 길고,
+  // 컨테이너가 콘텐츠에 맞춰 늘어나면 오히려 스크롤이 사라진다 → 더 이상 쓰지 않는다.
   const isVertTable = (calMode==='week' || calMode==='day') && calOrient==='v';
-  container.classList.toggle('cal-fit-content', isVertTable);
+  container.classList.remove('cal-fit-content');
+  // 00:00부터 그리므로 그냥 두면 새벽이 먼저 보인다 → 08:30 눈금에 맞춘다.
+  // 이미 사용자가 스크롤을 움직였다면 건드리지 않는다.
+  const SNAP_MIN = 8*60 + 30;   // 08:30
+  if(!container.dataset.userScrolled){
+    requestAnimationFrame(()=>{
+      if(isVertTable){
+        // 세로: 1분 = HOUR_PX_V/60 px
+        container.scrollTop = SNAP_MIN * (HOUR_PX_V/60);
+      } else {
+        // 가로(주간/일간 h): .hv-outer가 좌우로 스크롤, 1시간 = 240px
+        const outer = container.querySelector('.hv-outer');
+        if(outer) outer.scrollLeft = SNAP_MIN * (240/60);
+      }
+    });
+  }
 }
 
 // MONTH VIEW
@@ -6210,7 +6330,7 @@ function renderWeekView(container){
 }
 function renderWeekViewVertical(container){
   const TODAY=TODAY_REAL;
-  const HOUR_PX=144, H_START=9, H_END=18;
+  const HOUR_PX=HOUR_PX_V, H_START=GRID_START_H, H_END=GRID_END_H;
   const totalH=(H_END-H_START)*HOUR_PX;
   const included=getIncludedPeopleForCalendar();
   const n=included.length;
@@ -6323,7 +6443,7 @@ function renderWeekViewGantt(container, people){
     const ar=ftRequired.has(a.id)?0:1, br=ftRequired.has(b.id)?0:1;
     return ar-br;
   });
-  const H_START=9, H_END=18, HOUR_PX=240, ROW_H=64, PERSON_W=100;
+  const H_START=GRID_START_H, H_END=GRID_END_H, HOUR_PX=240, ROW_H=64, PERSON_W=100;
   const totalW=(H_END-H_START)*HOUR_PX;
   const TODAY=TODAY_REAL;
   const DOW=['일','월','화','수','목','금','토'];
@@ -6443,7 +6563,7 @@ function renderDayView(container){
   }
 }
 function renderDayViewSingle(container){
-  const HOUR_PX=144, H_START=9, H_END=18;
+  const HOUR_PX=HOUR_PX_V, H_START=GRID_START_H, H_END=GRID_END_H;
   const totalH=(H_END-H_START)*HOUR_PX;
   const evs=getEventsForDate(calDate);
   const {labelsHtml,gridHtml}=buildGridHtml(H_START,H_END,HOUR_PX);
@@ -6506,7 +6626,7 @@ function buildGridHtml(H_START, H_END, HOUR_PX){
 // Multi-person day: col heads inside scroll right above grid, no 필 badge
 // 세로 (이전 방식): person sub-columns, time flows vertically — restored from v105
 function renderDayViewMultiVertical(container, people){
-  const HOUR_PX=144, H_START=9, H_END=18;
+  const HOUR_PX=HOUR_PX_V, H_START=GRID_START_H, H_END=GRID_END_H;
   const totalH=(H_END-H_START)*HOUR_PX;
   const {labelsHtml,gridHtml}=buildGridHtml(H_START,H_END,HOUR_PX);
   const n=people.length;
@@ -6570,7 +6690,7 @@ function renderDayViewMulti(container, people){
     const ar=ftRequired.has(a.id)?0:1, br=ftRequired.has(b.id)?0:1;
     return ar-br;
   });
-  const H_START=9, H_END=18, HOUR_PX=240;
+  const H_START=GRID_START_H, H_END=GRID_END_H, HOUR_PX=240;
   const ROW_H=64, PERSON_W=100;
   const totalW=(H_END-H_START)*HOUR_PX; // 1440px
   const ds2=`${calDate.getFullYear()}-${String(calDate.getMonth()+1).padStart(2,'0')}-${String(calDate.getDate()).padStart(2,'0')}`;
@@ -6691,10 +6811,19 @@ function openPersonalSettings(){
 function closePersonalSettings(){
   document.getElementById('personalSettingsModal').classList.remove('show');
 }
+// 개인 설정 모달 내부 클릭 — stopPropagation 때문에 document 핸들러가 안 돌아오므로
+// 피커 닫기를 여기서 직접 처리한다 (새 일정의 evModalClick, 투표의 vrModalClick과 동일)
+function psModalClick(e){
+  e.stopPropagation();
+  if(!e.target.closest('#mpPop') && !e.target.closest('.mp-field')) mpClose();
+}
 function onPsSettingChanged(){
   PS_SETTINGS.bufferBetweenMin = +document.getElementById('psBufferBetweenMin').value;
   PS_SETTINGS.bufferLunchMin = +document.getElementById('psBufferLunchMin').value;
-  PS_SETTINGS.meetingPadMin = +document.getElementById('psMeetingPadMin').value;
+  // '미팅 전후 버퍼' UI는 제거됨. PS_SETTINGS.meetingPadMin은 기본값을 그대로 쓴다
+  // (빈 시간 계산이 이 값을 참조하므로 값 자체는 남겨둔다).
+  const pad=document.getElementById('psMeetingPadMin');
+  if(pad) PS_SETTINGS.meetingPadMin = +pad.value;
 }
 function onPsMeetingLimitChanged(){
   PS_SETTINGS.meetingLimit = +document.getElementById('psMeetingLimitSel').value;
@@ -7490,6 +7619,11 @@ const MP_TARGETS = {
   ft: {select:'ftMeetingDuration', field:'ftDurationField'},
   vr: {select:'vrDuration',        field:'vrDurationField'},
   ev: {select:'evDuration',        field:'evDurationField'},
+  // 개인 설정 — 옵션 목록은 각 <select>에서 그대로 읽어 쓴다 (미팅 시간 전용 목록이 아님)
+  psBuf:   {select:'psBufferBetweenMin', field:'psBufferBetweenField'},
+  psLunch: {select:'psBufferLunchMin',   field:'psBufferLunchField'},
+  psLimit: {select:'psMeetingLimitSel',  field:'psMeetingLimitField'},
+  psSync:  {select:'psAutoSyncSel',      field:'psAutoSyncField'},
 };
 function mpSelectEl(which){
   const t=MP_TARGETS[which];
@@ -7497,12 +7631,12 @@ function mpSelectEl(which){
 }
 function mpGet(which){
   const el=mpSelectEl(which);
-  return el ? (parseInt(el.value,10)||60) : 60;
+  return el ? el.value : '';
 }
-function mpSet(which, min){
+function mpSet(which, val){
   const el=mpSelectEl(which);
   if(el){
-    el.value=String(min);
+    el.value=String(val);
     el.dispatchEvent(new Event('change', {bubbles:true}));  // 기존 onchange 그대로 발동
   }
   mpRenderField(which);
@@ -7510,7 +7644,7 @@ function mpSet(which, min){
 // 새 일정: 미팅 시간이 바뀌면 일시 슬롯의 '종료 시각'을 그 길이에 맞춰 다시 잡는다
 function evOnDurationChange(){
   dpClose(); tpClose();
-  const dur=mpGet('ev');
+  const dur=parseInt(mpGet('ev'),10)||60;   // mpGet은 select.value(문자열)를 그대로 준다
   evTimeSlots.forEach(s=>{
     const [h,m]=(s.start||'09:00').split(':').map(Number);
     const end=new Date(2000,0,1,h,m + dur);
@@ -7522,8 +7656,10 @@ function mpRenderField(which){
   const t=MP_TARGETS[which];
   const f=t ? document.getElementById(t.field) : null;
   if(!f) return;
+  const sel=mpSelectEl(which);
+  const opt=sel ? sel.options[sel.selectedIndex] : null;
   const v=f.querySelector('.mp-value');
-  if(v) v.textContent=mpFmt(mpGet(which));
+  if(v) v.textContent = opt ? opt.textContent.trim() : '';
 }
 function mpOpen(e, which){
   e.stopPropagation();
@@ -7559,20 +7695,27 @@ function mpClose(){
   document.querySelectorAll('.mp-field').forEach(f=>f.classList.remove('open'));
   mpTarget=null;
 }
+// 옵션은 대상 <select>의 <option>을 그대로 쓴다.
+// (미팅 시간은 10~180분, 개인 설정은 '사용 안 함'·'1개' 등 제각각이라 고정 목록을 쓸 수 없다)
+function mpOptions(which){
+  const sel=mpSelectEl(which);
+  if(!sel) return [];
+  return [...sel.options].map(o=>({value:o.value, label:o.textContent.trim()}));
+}
 function mpRender(){
   if(!mpTarget) return;
-  const cur=mpGet(mpTarget);
-  document.getElementById('mpList').innerHTML = MP_VALUES.map(m=>
-    `<div class="mp-item${m===cur?' active':''}" onclick="mpPick(event,${m})">${mpFmt(m)}</div>`
+  const cur=String(mpGet(mpTarget));
+  document.getElementById('mpList').innerHTML = mpOptions(mpTarget).map(o=>
+    `<div class="mp-item${o.value===cur?' active':''}" onclick="mpPick(event,'${o.value}')">${o.label}</div>`
   ).join('');
 }
 // 앱 시작 / 모달 열림 시 필드 라벨을 select 값과 동기화
-function mpSyncAll(){ mpRenderField('ft'); mpRenderField('vr'); mpRenderField('ev'); }
-function mpPick(e, min){
+function mpSyncAll(){ Object.keys(MP_TARGETS).forEach(mpRenderField); }
+function mpPick(e, val){
   e.stopPropagation();
   if(!mpTarget) return;
   const which=mpTarget;
-  mpSet(which, min);
+  mpSet(which, val);
   mpClose();
 }
 
@@ -7801,6 +7944,9 @@ function syncFtHeadPos(){
   document.documentElement.style.setProperty('--ft-head-top', top+'px');
 }
 window.addEventListener('resize', syncFtHeadPos);
+// 스크롤(고무줄 포함)로 .scroll-body의 화면상 위치가 밀릴 수 있으므로 스크롤 때도 다시 맞춘다.
+// 이렇게 두면 헤더가 항상 캘린더 헤더와 같은 높이에 고정된다.
+window.addEventListener('scroll', syncFtHeadPos, {passive:true});
 window.addEventListener('resize', ()=>{ if(typeof syncFtSheetPad==='function') syncFtSheetPad(); });
 
 // 조건이 바뀌면 이전 검색 결과를 무효화한다 (다시 CTA를 눌러야 함)
@@ -7900,7 +8046,7 @@ function renderFtFreeSlots(){
     const foc=(ftFocused===key);             // 보는 중 → 카드 강조
     return `<div class="ft-time-slot${foc?' slot-focused':''}${sel?' slot-selected':''}" data-key="${key}" data-ds="${b.ds}" data-sm="${b.sm}" data-em="${b.em}" onclick="ftSlotClick(event,this)">
       <div class="ft-slot-label">${fmtLabel(b.ds)}</div>
-      <div class="ft-slot-time">${fmtTime(b.sm)}–${fmtTime(b.em)}${b.edited?'<span class="slot-edited-tag"> · 수정됨</span>':''}${b.liked?likeBadgeHtml().replace('like-badge','ft-slot-like'):''}</div>
+      <div class="ft-slot-time">${fmtTime(b.sm)}–${fmtTime(b.em)}${b.edited?'<span class="slot-edited-tag"> · 수정됨</span>':''}${b.liked?likeBadgeListHtml():''}</div>
       <div class="ft-slot-people${b.avail<b.total?' partial':''}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         <span><b>${b.avail}</b>/${b.total}</span>
@@ -7927,7 +8073,7 @@ function ftCenterDayViewOnTime(sm, em, ds){
     const centerMin=(sm+em)/2;
     const multi=document.querySelector('.hv-outer');
     if(multi){
-      const H_START=9, HOUR_PX=240, PERSON_W=100;
+      const H_START=GRID_START_H, HOUR_PX=240, PERSON_W=100;
       const x=PERSON_W+(centerMin-H_START*60)/60*HOUR_PX;
       multi.scrollLeft=Math.max(0, x-multi.clientWidth/2);
       // 세로 스크롤은 '그 날짜 블록(요일 라벨 포함)' 전체가 화면에 나오도록 정렬
@@ -8043,7 +8189,7 @@ function ftSlotResizeStart(e, key, ds, edge){
   const el=e.target.closest('[data-key]');
   if(!el) return;
   const horiz = el.classList.contains('hv-free-block');
-  const H_START=9;
+  const H_START=GRID_START_H;
   // 픽셀↔분 환산 계수: 블록의 현재 크기와 시간 길이로 역산 (뷰마다 HOUR_PX가 달라서)
   const sm=+el.dataset.sm, em=+el.dataset.em;
   const rect=el.getBoundingClientRect();
@@ -8072,7 +8218,7 @@ function ftSlotResizeMove(e){
   // 블록 위치/크기와 가운데 시간 라벨만 직접 갱신하고, 확정은 mouseup에서 한 번만.
   const el=document.querySelector(`[data-key="${r.key}"].wv-free-block, [data-key="${r.key}"].hv-free-block`);
   if(el){
-    const H_START=9;
+    const H_START=GRID_START_H;
     if(r.horiz){
       const HOUR_PX=1/r.minPerPx*60;
       el.style.left=((sm-H_START*60)/60*HOUR_PX)+'px';
@@ -8163,7 +8309,7 @@ function ftOpenSheet(){
     return `<div class="ft-bs-slot-item${isFocus?' is-focus':''}" onclick="ftBsItemClick(event,'${key}')">
       <div>
         <div class="ft-bs-slot-label">${fmtLabel(ds)}${!isPicked&&isFocus?'<span class="ft-bs-preview">보는 중</span>':''}</div>
-        <div class="ft-bs-slot-time">${fmtTime(sm)}–${fmtTime(em)}${edited?'<span class="slot-edited-tag"> · 수정됨</span>':''}${liked?likeBadgeHtml().replace('like-badge','ft-slot-like'):''}</div>
+        <div class="ft-bs-slot-time">${fmtTime(sm)}–${fmtTime(em)}${edited?'<span class="slot-edited-tag"> · 수정됨</span>':''}${liked?likeBadgeListHtml():''}</div>
       </div>
       <div class="ft-slot-check ft-bs-check${isPicked?' checked':''}" onclick="ftTogglePick(event,'${key}')"></div>
     </div>`;
@@ -8451,6 +8597,7 @@ function closeSettingsMenu(){
   </div>
   <div class="mini-cal-grid" id="dpGrid"></div>
 </div>
+<div id="likeTip">참여자 전원이 가능하고, 예상 업무시간과도 겹치지 않는 시간이에요.</div>
 <div class="mp-pop" id="mpPop">
   <div class="mp-list" id="mpList"></div>
 </div>
@@ -8529,7 +8676,7 @@ function closeSettingsMenu(){
 .vv-view.show{display:flex;}
 /* 앱 공통 헤더(.header)와 동일 규격 */
 .vv-header{
-  background:var(--bg); padding:14px 18px; border-bottom:1px solid var(--line);
+  background:var(--bg); padding:18px; border-bottom:1px solid var(--line);   /* 앱 헤더와 동일 */
   flex-shrink:0; display:flex; align-items:center; justify-content:space-between; gap:12px;
 }
 .vv-header-group{display:flex; align-items:center; gap:14px; min-width:0;}
@@ -8543,13 +8690,15 @@ function closeSettingsMenu(){
 .vv-cols{flex:1; min-height:0; display:flex; overflow:hidden; background:var(--bg);}
 /* 좌: 미팅 요약 (앱 사이드바 규격) */
 .vv-left{width:280px; flex-shrink:0; border-right:1px solid var(--line); padding:24px 18px; overflow-y:auto;}
+/* 주최자 아바타 — 앱의 참석자 아바타와 같은 규격(40px, accent 계열).
+   검정(--ink) 원은 TDS의 무채색 위계에서 너무 강해 시선을 먼저 뺏는다. */
 .vv-org-av{
-  width:44px; height:44px; border-radius:50%; background:var(--ink);
+  width:40px; height:40px; border-radius:50%; background:var(--accent);
   display:flex; align-items:center; justify-content:center;
-  font-size:16px; font-weight:700; color:#fff; margin-bottom:10px;
+  font-size:var(--fs-t7); font-weight:700; color:#fff; margin-bottom:12px;
 }
 .vv-org-name{font-size:var(--fs-t7); color:var(--ink-faint); font-weight:500;}
-.vv-title{font-size:var(--fs-t4-s8); font-weight:800; color:var(--ink); letter-spacing:-0.02em; margin-top:4px; line-height:1.3;}
+.vv-title{font-size:var(--fs-t4-s8); line-height:var(--lh-t4-s8); font-weight:800; color:var(--ink); letter-spacing:-0.02em; margin-top:4px;}
 .vv-meta{display:flex; flex-direction:column; gap:9px; margin-top:var(--side-gap);}
 .vv-meta-item{display:flex; align-items:center; gap:8px; font-size:var(--fs-t7); color:var(--ink-soft); font-weight:500;}
 .vv-meta-item svg{color:var(--ink-faint); flex-shrink:0;}
@@ -8568,7 +8717,7 @@ function closeSettingsMenu(){
 .vv-cal .mini-cal-day.active{background:var(--accent); color:#fff;}
 .vv-cal-legend{display:flex; flex-direction:column; gap:6px; margin-top:18px;}
 .vv-legend-item{display:flex; align-items:center; gap:7px; font-size:var(--fs-t7-s12); color:var(--ink-faint);}
-.vv-legend-swatch{width:12px; height:12px; border-radius:4px; flex-shrink:0;}
+.vv-legend-swatch{width:12px; height:12px; border-radius:calc(var(--radius-sm) - 6px); flex-shrink:0;}
 /* 우: 슬롯 리스트 */
 /* 투표 리스트: 미니 캘린더 컬럼 안에서 캘린더 아래로 이어진다 (별도 컬럼 X) */
 .vv-slots{display:flex; flex-direction:column; padding:20px 0 0; margin-top:20px; border-top:1px solid var(--line);}
@@ -8576,7 +8725,7 @@ function closeSettingsMenu(){
 .vv-slots-sub{font-size:var(--fs-t7-s12); color:var(--ink-faint); margin-top:3px; padding:0;}
 .vv-slot-list{display:flex; flex-direction:column; gap:8px; padding:14px 0 0;}
 /* 오른쪽 일간 캘린더 밑 안내 문구 */
-.vv-msg-title{ font-size:var(--fs-t6); font-weight:700; color:var(--ink); margin-bottom:5px; }
+.vv-msg-title{ font-size:var(--fs-t6); line-height:var(--lh-t6); font-weight:700; color:var(--ink); margin-bottom:6px; }
 .vv-cal-note{
   margin-top:14px; font-size:var(--fs-t7-s12); color:var(--ink-faint); line-height:1.5;
 }
@@ -8597,12 +8746,12 @@ function closeSettingsMenu(){
 .vv-slot.merged{cursor:pointer;}
 .vv-slot.merged.editing{box-shadow:inset 0 0 0 1.5px var(--accent), 0 0 0 2px var(--accent-soft);}
 /* 가능/불가: 앱의 세그먼트(.ps-day-field/.ps-day-btn) 재사용 */
-.vv-seg{margin-left:auto; flex-shrink:0; width:128px;}
+.vv-seg{margin-left:auto; flex-shrink:0; width:108px;}
 .vv-seg .ps-day-btn{padding:8px 0; font-size:var(--fs-t7);}
 .vv-seg .ps-day-btn.no.active{background:var(--danger);}
 .vv-status-chip{
   margin-left:auto; flex-shrink:0; display:inline-flex; align-items:center; gap:5px;
-  padding:4px 10px; border-radius:999px; font-size:10px; font-weight:700;
+  padding:4px 10px; border-radius:999px; font-size:var(--fs-t7-s12); font-weight:700;
 }
 .vv-status-chip.empty{background:var(--bg); color:var(--ink-faint); font-weight:600;}
 .vv-status-chip.ok{background:var(--success-soft); color:var(--success-deep);}
@@ -8611,7 +8760,8 @@ function closeSettingsMenu(){
 .vv-slot-chevron{color:var(--accent-deep); opacity:0.5; flex-shrink:0;}
 .vv-slot.state-no .vv-slot-chevron{color:var(--ink-faint);}
 .vv-slots-footer{
-  flex-shrink:0; padding:14px 0 0;
+  flex-shrink:0; padding:14px 0 0; margin-top:14px;
+  border-top:1px solid var(--line);   /* 다른 CTA 푸터와 동일한 구분선 */
   background:var(--bg);
 }
 /* 우측 확장: 일간 캘린더 (앱 day-view 컴포넌트 재사용) */
@@ -9092,9 +9242,10 @@ function vcOnDurationChange(){
 var vcDefaultSlotsSnapshot = null;   // 기본값 그대로인지 판별용
 function vcInit(preset){
   vcSlots = (preset && preset.length) ? preset.map(s=>({...s})) : [];
-  // 3칸이 안 되면 채운다. 이월된 후보가 있으면 '마지막 후보가 끝나는 시각'부터
-  // 미팅 시간만큼 이어붙인다 (같은 값을 반복해 넣지 않는다).
-  if(vcSlots.length < 3){
+  // 이월된 후보가 있으면 그게 사용자가 고른 전부다 — 빈 칸을 덧붙이지 않는다.
+  // (빈 시간 찾기에서 2개를 고르고 넘어왔는데 3번째 후보가 저절로 생기면 안 된다)
+  // 아무것도 없이 그냥 열었을 때만 기본 3칸을 만든다.
+  if(!vcSlots.length){
     const dur=vcDurationMin();
     const f=d=>`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
     const fd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -9435,7 +9586,7 @@ function vvOpenDetail(key){
 }
 function vvCloseDetail(){ vvDetailKey=null; vvRenderAll(); }
 
-var VV_TL_START=540, VV_TL_END=1080; // 09:00–18:00, HOUR_PX=60 → 1px = 1분
+var VV_TL_START=GRID_START_MIN, VV_TL_END=GRID_END_MIN; // 00:00–24:00, HOUR_PX=60 → 1px = 1분
 function vvRenderDetail(){
   const el=document.getElementById('vvDetail');
   if(!vvDetailKey){ el.innerHTML=''; return; }
@@ -9444,7 +9595,7 @@ function vvRenderDetail(){
   const fixed=!slot.merged;             // 가능/불가만 되는 후보 (드래그 지정 없음)
   const locked=fixed ? true : (r.allOk||r.allNo);   // fixed면 구간 드래그 자체를 막는다
   // 앱 day-view와 동일한 시간축/그리드 (buildGridHtml 재사용)
-  const HOUR_PX=60, H_START=9, H_END=18;
+  const HOUR_PX=60, H_START=GRID_START_H, H_END=GRID_END_H;
   const totalH=(H_END-H_START)*HOUR_PX;
   const {labelsHtml, gridHtml}=buildGridHtml(H_START, H_END, HOUR_PX);
   // 수신자 본인의 실제 일정 — 주간뷰 이벤트 칩(.wv-event)과 동일 룩, 본인 컬러
